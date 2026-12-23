@@ -454,6 +454,17 @@ input[type='checkbox'] {
 .export p {
   margin-top: 2px;
 }
+.report-buttons {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+.report-buttons button {
+  flex: 1 0 auto;
+  padding: 7px 12px;
+  color: #194dc4;
+}
 .preview {
   padding: 0;
   overflow: hidden;

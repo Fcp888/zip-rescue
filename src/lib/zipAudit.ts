@@ -72,6 +72,7 @@ export interface Row {
   output: string | null
   locked: boolean
   blocked: boolean
+  numbered: boolean
 }
 
 function markConflicts(rows: Row[]) {
@@ -131,6 +132,7 @@ function assign(rows: Row[], resolve: boolean) {
       if (mapped !== base) {
         if (!row.issues.includes('collision')) row.issues.push('collision')
         if (!resolve) row.blocked = true
+        else row.numbered = true
       }
       parent = mapped + '/'
       start = i + 1
@@ -160,6 +162,7 @@ function assign(rows: Row[], resolve: boolean) {
         break
       }
       name = base.slice(0, cut) + '_' + number++ + base.slice(cut)
+      row.numbered = true
       candidate = fold(name)
     }
     counters.set(key, number)
@@ -205,6 +208,7 @@ export function audit(entries: Entry[], o: Options): Row[] {
       issues,
       output,
       locked,
+      numbered: false,
       blocked:
         output !== null &&
         (issues.includes('lossy') ||

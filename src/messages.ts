@@ -1,13 +1,23 @@
 import { ZipError, type ErrorCode } from './lib/binary'
 import type { Issue } from './lib/zipAudit'
 export type Translate = (zh: string, en: string) => string
+export function show(name: string) {
+  return name.replace(
+    /[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/g,
+    (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'),
+  )
+}
+export const reportPrivacy = [
+  '报告含压缩包名称和全部路径（包括已排除项），分享前请检查敏感信息。',
+  'Reports include the archive name and all paths, even excluded ones. Check for sensitive information before sharing.',
+] as const
 export const issues: Record<Issue, [string, string, string]> = {
   junk: ['系统杂项', 'Junk', 'slate'],
   traversal: ['路径穿越', 'Zip Slip', 'rose'],
   absolute: ['绝对路径', 'Absolute', 'rose'],
   drive: ['盘符', 'Drive', 'rose'],
   windows: ['非法路径', 'Invalid path', 'amber'],
-  device: ['设备名', 'Device', 'amber'],
+  device: ['设备名', 'Device name', 'amber'],
   duplicate: ['路径重复', 'Duplicate', 'amber'],
   collision: ['重名冲突', 'Name conflict', 'amber'],
   symlink: ['符号链接', 'Symlink', 'rose'],

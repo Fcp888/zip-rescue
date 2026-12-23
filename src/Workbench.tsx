@@ -17,15 +17,24 @@ import { audit, defaults, type Options, type Row } from './lib/zipAudit'
 import { available, labels, rankEncodings, type Encoding } from './lib/encoding'
 import type { Entry } from './lib/zipInspector'
 import { repack } from './lib/zipRepacker'
-import { errorMessage, issues, sizeText, type Translate } from './messages'
+import { buildAuditReport, reportJson } from './lib/auditReport'
+import { reportHtml } from './lib/reportHtml'
+import { errorMessage, issues, reportPrivacy, show, sizeText, type Translate } from './messages'
 
 const PAGE = 50
 type Props = { entries: Entry[]; name: string; size: number; t: Translate; close: () => void }
-function show(name: string) {
-  return name.replace(
-    /[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,
-    (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'),
-  )
+function save(blob: Blob, filename: string) {
+  const link = document.createElement('a')
+  const url = URL.createObjectURL(blob)
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  try {
+    link.click()
+  } finally {
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 30000)
+  }
 }
 function details(entry: Entry) {
   const { raw, method, time, date, crc, compressedSize, size } = entry
@@ -262,7 +271,9 @@ function Preview({
 export function Workbench({ entries, name, size, t, close }: Props) {
   const scores = useMemo(() => rankEncodings(entries), [entries])
   const [opts, setOpts] = useState(() => defaults(scores[0].key))
-  const [status, setStatus] = useState<unknown>()
+  const [status, setStatus] = useState<
+    { kind: 'zip'; error?: unknown } | { kind: 'report'; failed: boolean }
+  >()
   const rows = useMemo(() => audit(entries, opts), [entries, opts])
   function update(partial: Partial<Options>) {
     setOpts({ ...opts, ...partial })
@@ -271,20 +282,25 @@ export function Workbench({ entries, name, size, t, close }: Props) {
   const keep = rows.filter((r) => r.output !== null)
   const blocked = keep.filter((r) => r.blocked).length
   const warnings = new Set(rows.flatMap((r) => r.issues))
+  const base = name.replace(/\.zip$/i, '')
   function download() {
     try {
       const bytes = repack(rows)
-      const link = document.createElement('a')
-      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }))
-      link.href = url
-      link.download = name.replace(/\.zip$/i, '') + '-rescued.zip'
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      setTimeout(() => URL.revokeObjectURL(url), 30000)
-      setStatus('done')
+      save(new Blob([bytes], { type: 'application/zip' }), base + '-rescued.zip')
+      setStatus({ kind: 'zip' })
     } catch (e) {
-      setStatus(e)
+      setStatus({ kind: 'zip', error: e })
+    }
+  }
+  function downloadReport(format: 'json' | 'html') {
+    try {
+      const report = buildAuditReport(name, size, rows, opts, scores)
+      const content = format === 'json' ? reportJson(report) : reportHtml(report, t)
+      const type = format === 'json' ? 'application/json' : 'text/html'
+      save(new Blob([content], { type: type + ';charset=utf-8' }), base + '-audit.' + format)
+      setStatus({ kind: 'report', failed: false })
+    } catch {
+      setStatus({ kind: 'report', failed: true })
     }
   }
   return (
@@ -414,14 +430,39 @@ export function Workbench({ entries, name, size, t, close }: Props) {
                 {t('导出 UTF-8 ZIP', 'Export UTF-8 ZIP')}
               </button>
             </div>
-            {!!status && (
-              <p role="status" className={status === 'done' ? 'success' : 'danger'}>
-                {status === 'done'
-                  ? t(
+            {status?.kind === 'zip' && (
+              <p role="status" className={'error' in status ? 'danger' : 'success'}>
+                {'error' in status
+                  ? errorMessage(status.error, t)
+                  : t(
                       '已通过结构和压缩流校验，已请求下载。',
                       'Headers and streams verified. Download requested.',
-                    )
-                  : errorMessage(status, t)}
+                    )}
+              </p>
+            )}
+            <div className="export" role="group" aria-labelledby="report-title">
+              <div>
+                <b id="report-title">{t('导出审计报告', 'Export Audit Report')}</b>
+                <p id="report-privacy">{t(...reportPrivacy)}</p>
+              </div>
+              <div className="report-buttons">
+                {(['json', 'html'] as const).map((format) => (
+                  <button
+                    key={format}
+                    aria-describedby="report-privacy"
+                    onClick={() => downloadReport(format)}
+                  >
+                    <Download />
+                    {format === 'json' ? 'JSON' : t('离线 HTML', 'Offline HTML')}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {status?.kind === 'report' && (
+              <p role="status" className={status.failed ? 'danger' : 'success'}>
+                {status.failed
+                  ? t('无法导出审计报告。', 'Could not export the audit report.')
+                  : t('已请求下载审计报告。', 'Audit report download requested.')}
               </p>
             )}
           </section>

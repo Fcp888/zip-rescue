@@ -233,7 +233,7 @@ function App() {
             'Your files stay on this device. Nothing is uploaded.',
           )}
         </span>
-        <span>ZIP Rescue · v1.0.0 · MIT</span>
+        <span>ZIP Rescue · v1.1.0 · MIT</span>
       </footer>
       <dialog ref={help}>
         <h2>
