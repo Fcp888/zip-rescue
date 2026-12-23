@@ -1,0 +1,152 @@
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+nav,
+footer,
+main {
+  width: min(1080px, 91%);
+  margin: 0 auto;
+}
+nav,
+footer,
+.brand,
+.local,
+footer span,
+.switch,
+.actions,
+h3,
+.alert,
+.notice,
+.summary,
+.toolbar,
+.pager,
+.checks,
+label,
+.export,
+.path,
+.tags,
+dialog h2 {
+  display: flex;
+  align-items: center;
+}
+nav {
+  height: 72px;
+  gap: 25px;
+}
+.brand {
+  gap: 11px;
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: -0.75px;
+  margin-right: auto;
+  color: var(--ink);
+}
+.local {
+  color: #097a60;
+  gap: 6px;
+  font-weight: 500;
+  font-size: 13px;
+}
+.switch {
+  background: #f0f3f8;
+  border: 1px solid #e6ebf3;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  gap: 2px;
+}
+.switch button {
+  border: none;
+  padding: 3px 11px;
+  font-size: 13px;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 6px;
+}
+.switch [aria-pressed="true"] {
+  background: var(--surface);
+  color: #1f56d7;
+  box-shadow: 0 1px 4px #0d255320;
+}
+.guide,
+.plain {
+  border: none;
+  padding: 4px;
+  background: none;
+  color: #41506a;
+}
+.guide {
+  font-size: 13px;
+}
+main {
+  padding: clamp(28px, 5vh, 56px) 0 42px;
+  flex: 1;
+}
+.wide {
+  width: min(1320px, 94%);
+  padding-top: 28px;
+}
+article,
+.panel,
+dialog {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: 0 2px 5px #10275504;
+}
+footer {
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
+  padding: 22px 0 25px;
+  color: #697991;
+  font-size: 13px;
+  gap: 10px;
+}
+footer span {
+  gap: 7px;
+}
+footer svg {
+  height: 15px;
+  width: 15px;
+}
+dialog {
+  padding: 26px;
+  width: min(480px, 92%);
+  color: inherit;
+}
+dialog::backdrop {
+  background: #12244360;
+}
+dialog h2,
+.alert,
+.notice,
+.export {
+  justify-content: space-between;
+}
+.alert,
+.notice {
+  padding: 12px 16px;
+  border-radius: 10px;
+  margin-bottom: 18px;
+  gap: 12px;
+}
+.alert {
+  color: #af2342;
+  background: #ffe6eb;
+  border: 1px solid #f7cdd6;
+}
+.notice {
+  color: #0b6b4b;
+  background: #e7f8f1;
+  border: 1px solid #c3ebd9;
+}
+.alert span,
+.notice span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

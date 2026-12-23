@@ -1,0 +1,176 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  color: #18263e;
+  background: #f6f8fc;
+  font:
+    14px/1.55 Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    "Microsoft YaHei",
+    "PingFang SC",
+    sans-serif;
+  --line: #dfe5ef;
+  --line-strong: #d5deeb;
+  --surface: #ffffff;
+  --surface-soft: #f6f8fc;
+  --ink: #142139;
+  --ink-strong: #121f35;
+  --muted: #607189;
+  --blue: #245fec;
+  --blue-hover: #154ed2;
+  --blue-ink: #194dc4;
+  --blue-soft: #eef4ff;
+  --success: #017650;
+  --danger: #be2548;
+  --radius-sm: 9px;
+  --radius-md: 15px;
+  --radius-lg: 20px;
+  accent-color: var(--blue);
+}
+body,
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+button,
+select,
+input[type="search"] {
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  min-width: 0;
+}
+button,
+select,
+summary,
+label,
+input[type="checkbox"] {
+  cursor: pointer;
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 550;
+  padding: 9px 15px;
+  transition: 0.15s;
+  white-space: nowrap;
+}
+button:disabled,
+input:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+button:not(:disabled):hover {
+  border-color: #a3bffb;
+  color: var(--blue-ink);
+  background: #f5f9ff;
+}
+button:focus-visible,
+input:focus-visible,
+summary:focus-visible,
+select:focus-visible {
+  outline: 3px solid #7bacff;
+  outline-offset: 2px;
+}
+button.primary {
+  color: white;
+  background: var(--blue);
+  border-color: var(--blue);
+  box-shadow: 0 3px 7px #1657d42e;
+}
+button.primary:not(:disabled):hover {
+  color: white;
+  background: var(--blue-hover);
+  border-color: var(--blue-hover);
+}
+svg {
+  height: 18px;
+  width: 18px;
+  flex: none;
+  stroke-width: 1.9;
+}
+h1 {
+  letter-spacing: -1.1px;
+  line-height: 1.3;
+  font-size: clamp(28px, 3vw, 36px);
+  font-weight: 720;
+  color: var(--ink-strong);
+}
+h3 {
+  gap: 11px;
+  font-size: 17px;
+  line-height: 1.35;
+}
+h3 > svg {
+  color: var(--blue);
+  width: 20px;
+  height: 20px;
+}
+p,
+small {
+  color: var(--muted);
+}
+ol {
+  padding-left: 20px;
+}
+li {
+  margin: 12px 0;
+}
+.tile {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  flex: none;
+}
+.tile svg {
+  width: 21px;
+  height: 21px;
+}
+.blue {
+  color: #245fec;
+  background: #eaf1ff;
+}
+.green {
+  color: #047759;
+  background: #e2f8f0;
+}
+.amber {
+  color: #a05803;
+  background: #fff2db;
+}
+.rose {
+  color: #bb2348;
+  background: #ffeaef;
+}
+.slate {
+  color: #536580;
+  background: #edf1f7;
+}
+.danger {
+  color: var(--danger);
+}
+.success {
+  color: var(--success);
+}
+.tag {
+  display: inline-block;
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 550;
+}
