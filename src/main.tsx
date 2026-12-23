@@ -120,6 +120,7 @@ function App() {
     name: string
     size: number
     id: number
+    demo: boolean
   } | null>(null)
   const serial = useRef(0)
   const [busy, setBusy] = useState(false)
@@ -140,6 +141,7 @@ function App() {
         entries: inspectZip(buffer),
         name: input?.name ?? 'demo-gbk.zip',
         size: buffer.byteLength,
+        demo: !input,
         id,
       })
     } catch (e) {
@@ -233,7 +235,7 @@ function App() {
             'Your files stay on this device. Nothing is uploaded.',
           )}
         </span>
-        <span>ZIP Rescue · v1.1.0 · MIT</span>
+        <span>ZIP Rescue · v1.2.0 · MIT</span>
       </footer>
       <dialog ref={help}>
         <h2>

@@ -1,5 +1,5 @@
 import { reportPrivacy } from '../messages'
-import type { rankEncodings } from './encoding'
+import { nameEncoding, type rankEncodings } from './encoding'
 import { pathIssues, type Issue, type Options, type Row } from './zipAudit'
 
 type Counts = { total: number; fixed: number; flagged: number; excluded: number }
@@ -65,7 +65,7 @@ export function buildAuditReport(
       before,
       after,
       blocked,
-      encoding: override ?? (entry.efs ? 'utf-8' : entry.unicode ? '0x7075' : encoding),
+      encoding: nameEncoding(entry, encoding, override),
       encodingSource: override
         ? 'override'
         : entry.efs

@@ -48,6 +48,11 @@ const messages: Record<ErrorCode, [string, string]> = {
 export function errorMessage(error: unknown, t: Translate) {
   return t(...messages[error instanceof ZipError ? error.code : 'read'])
 }
+export function dosStamp({ date, time }: { date: number; time: number }) {
+  const pad = (v: number) => String(v).padStart(2, '0')
+  const day = date ? [1980 + (date >> 9), pad((date >> 5) & 15), pad(date & 31)].join('-') : '—'
+  return day + ' ' + [pad(time >> 11), pad((time >> 5) & 63), pad((time & 31) * 2)].join(':')
+}
 export function sizeText(n: number) {
   const unit = Math.min(4, Math.floor(Math.log2(n || 1) / 10))
   return (n / 1024 ** unit).toFixed(unit ? 1 : 0) + ' ' + ['B', 'KiB', 'MiB', 'GiB', 'TiB'][unit]

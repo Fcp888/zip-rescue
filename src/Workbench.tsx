@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
   ChevronLeft,
@@ -12,17 +12,36 @@ import {
   ListTree,
   SlidersHorizontal,
   Check,
+  GitCompareArrows,
 } from 'lucide-react'
 import { audit, defaults, type Options, type Row } from './lib/zipAudit'
 import { available, labels, rankEncodings, type Encoding } from './lib/encoding'
-import type { Entry } from './lib/zipInspector'
+import { inspectZip, type Entry } from './lib/zipInspector'
+import { check, MAX_BYTES } from './lib/binary'
+import { CompareResults } from './CompareResults'
+import type { Archive } from './lib/zipCompare'
 import { repack } from './lib/zipRepacker'
 import { buildAuditReport, reportJson } from './lib/auditReport'
 import { reportHtml } from './lib/reportHtml'
-import { errorMessage, issues, reportPrivacy, show, sizeText, type Translate } from './messages'
+import {
+  dosStamp,
+  errorMessage,
+  issues,
+  reportPrivacy,
+  show,
+  sizeText,
+  type Translate,
+} from './messages'
 
 const PAGE = 50
-type Props = { entries: Entry[]; name: string; size: number; t: Translate; close: () => void }
+type Props = {
+  entries: Entry[]
+  name: string
+  size: number
+  t: Translate
+  close: () => void
+  demo?: boolean
+}
 function save(blob: Blob, filename: string) {
   const link = document.createElement('a')
   const url = URL.createObjectURL(blob)
@@ -37,14 +56,9 @@ function save(blob: Blob, filename: string) {
   }
 }
 function details(entry: Entry) {
-  const { raw, method, time, date, crc, compressedSize, size } = entry
+  const { raw, method, date, crc, compressedSize, size } = entry
   const hex = Array.from(raw, (b) => b.toString(16).padStart(2, '0')).join(' ')
-  const pad = (n: number) => n.toString().padStart(2, '0')
-  const stamp = date
-    ? [1980 + (date >> 9), pad((date >> 5) & 15), pad(date & 31)].join('-') +
-      ' ' +
-      [pad(time >> 11), pad((time >> 5) & 63), pad((time & 31) * 2)].join(':')
-    : '—'
+  const stamp = date ? dosStamp(entry) : '—'
   return (
     <code>
       {method === 0 ? 'Store' : method === 8 ? 'Deflate' : '#' + method} ·{' '}
@@ -268,9 +282,36 @@ function Preview({
   )
 }
 
-export function Workbench({ entries, name, size, t, close }: Props) {
+export async function readTarget(file: File): Promise<Archive> {
+  check(file.size <= MAX_BYTES, 'limit')
+  const entries = inspectZip(await file.arrayBuffer())
+  return { name: file.name, entries, encoding: rankEncodings(entries)[0].key }
+}
+
+export function repackedDemo(entries: Entry[]): Archive {
+  const bytes = repack(audit(entries, { ...defaults('gbk'), sanitize: true }))
+  return { name: 'demo-repacked.zip', entries: inspectZip(bytes.buffer), encoding: 'utf-8' }
+}
+
+export function Workbench({ entries, name, size, t, close, demo }: Props) {
   const scores = useMemo(() => rankEncodings(entries), [entries])
   const [opts, setOpts] = useState(() => defaults(scores[0].key))
+  const picker = useRef<HTMLInputElement>(null)
+  const [target, setTarget] = useState<Archive>()
+  const [reading, setReading] = useState(false)
+  const [readError, setReadError] = useState<unknown>()
+  async function compare(file?: File) {
+    setReading(true)
+    setReadError(undefined)
+    setTarget(undefined)
+    try {
+      setTarget(file ? await readTarget(file) : repackedDemo(entries))
+    } catch (e) {
+      setReadError(e)
+    } finally {
+      setReading(false)
+    }
+  }
   const [status, setStatus] = useState<
     { kind: 'zip'; error?: unknown } | { kind: 'report'; failed: boolean }
   >()
@@ -318,11 +359,50 @@ export function Workbench({ entries, name, size, t, close }: Props) {
             {sizeText(entries.reduce((s, e) => s + e.size, 0))}
           </p>
         </div>
-        <button onClick={close}>
-          <ArrowLeft />
-          {t('重新选择', 'Start over')}
-        </button>
+        <div className="summary-actions">
+          <input
+            hidden
+            ref={picker}
+            type="file"
+            accept=".zip,application/zip"
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              if (file) compare(file)
+            }}
+          />
+          <button disabled={reading} onClick={() => picker.current?.click()}>
+            <GitCompareArrows />
+            {t('对比另一压缩包', 'Compare another ZIP')}
+          </button>
+          {demo && (
+            <button disabled={reading} onClick={() => compare()}>
+              {t('对比重打包示例', 'Compare with repacked demo')}
+            </button>
+          )}
+          <button onClick={close}>
+            <ArrowLeft />
+            {t('重新选择', 'Start over')}
+          </button>
+        </div>
       </div>
+      {reading && <p role="status">{t('正在读取目标压缩包…', 'Reading target ZIP…')}</p>}
+      {!!readError && (
+        <p className="danger" role="alert">
+          B · {errorMessage(readError, t)}
+        </p>
+      )}
+      {target && (
+        <CompareResults
+          base={{ name, entries, encoding: opts.encoding, overrides: opts.overrides }}
+          target={target}
+          setBaseEncoding={(encoding) => update({ encoding })}
+          setTargetEncoding={(encoding) => setTarget({ ...target, encoding })}
+          save={save}
+          close={() => setTarget(undefined)}
+          t={t}
+        />
+      )}
       <div className="layout">
         <aside>
           <section className="panel score">

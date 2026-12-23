@@ -23,6 +23,10 @@ const drive = /^[a-z]:/i
 const fold = (s: string) => s.normalize('NFC').toUpperCase().normalize('NFC')
 const withoutSlash = (s: string) => s.replace(/\/$/, '')
 
+export function isJunk(path: string) {
+  return path.split(/[\\/]/).some((s) => junk.test(s))
+}
+
 export function pathIssues(path: string): Issue[] {
   const issues: Issue[] = []
   const parts = withoutSlash(path).split(/[\\/]/)
@@ -182,7 +186,7 @@ export function audit(entries: Entry[], o: Options): Row[] {
     const fallback = decode(entry, o.encoding, entry.efs ? 'utf-8' : o.encoding)
     if ([fallback, unicode].some((s) => s !== undefined && s !== name && pathIssues(s).length))
       issues.push('shadow')
-    if (path.split(/[\\/]/).some((s) => junk.test(s))) issues.push('junk')
+    if (isJunk(path)) issues.push('junk')
     if (symlink) issues.push('symlink')
     if (encrypted) issues.push('encrypted')
     if (size > 10 * 1024 ** 2 && size > 100 * compressedSize) issues.push('ratio')

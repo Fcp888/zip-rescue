@@ -32,6 +32,12 @@
 3. 按“待处理”筛选，核对导出路径。修复会去掉盘符、根路径和点路径段，替换非法字符，给设备名加前缀。自动编号会处理同名、大小写冲突和文件与目录冲突。若要保留部分系统文件，先关闭批量清理，再逐项取消勾选。
 4. 加密条目、符号链接、不支持的方法或标志会被排除。没有解密或重新加密功能。对异常压缩比的警告请手动核实，必要时排除相关条目。
 
+### 对比另一压缩包 · v1.2.0
+
+打开基准包 A，点击 **对比另一压缩包** 选择目标包 B，或在示例中点击 **对比重打包示例**。A 沿用预览编码和单项设置，B 可独立选编码。按解码路径区分大小写匹配，默认开启 NFC，可忽略两边的系统杂项。修复和排除方案不会改写对比路径。
+
+点击统计标签筛选新增、移除、已更改、仅编码或元数据、未变。**仅比较文件头**，CRC32 或未压缩大小不同即为已更改，两者相同但名称字节、EFS 标志或 DOS 时间不同则仅元数据变化。不会解压或验证内容。重名逐项保留，优先配对相同记录，再配对大小和 CRC 相同的条目。JSON 和 Markdown 包含所有参与对比的路径和压缩包名称，不含文件内容，分享前请检查。
+
 ### 导出审计报告
 
 在工作台的 **导出审计报告** 下点击 **JSON** 或 **离线 HTML**，即可保存当前方案。即使 ZIP 仍有待处理项，报告也会列出全部条目的修复前后路径、编码与评分、排除的杂项和风险处理情况。HTML 可直接在浏览器中离线打开。
@@ -55,6 +61,12 @@
 Switch to **EN** and select **Try Demo Garbled ZIP**. Compare the samples for GBK and GB18030. The live tree should show `项目资料/设计说明.txt`. Turn on **Sanitize paths** to change `../evil.txt` to `evil.txt`, then **Export UTF-8 ZIP**. The nine original records become six. Three metadata files are removed and `report.txt` becomes `report_2.txt`.
 
 For your own archive, drop one ZIP onto the page. Select a candidate to update the full preview, expand a filename to inspect its bytes, and override individual entries in mixed archives. Scores are heuristics, not probabilities. A replacement character blocks export of that entry. Disable **Strip junk** to hand-pick exclusions. Review the final paths before exporting.
+
+### Compare another ZIP · v1.2.0
+
+Open base A and select **Compare another ZIP** to load target B, or **Compare with repacked demo** in the demo. A shares the preview codec and per-entry overrides. Choose B’s codec independently. Matching uses case-sensitive decoded paths before repair or exclusion. NFC is on by default. **Ignore junk** applies to both archives.
+
+Filter by added, removed, changed, encoding or metadata, or unchanged. **Headers only.** A different CRC32 or uncompressed size counts as changed. With both equal, differences in filename bytes, EFS or DOS timestamps count as metadata only. Contents are never inflated or verified. Duplicate paths retain every occurrence, pairing exact matches first, then equal size and CRC. JSON and Markdown include archive names and all compared paths regardless of the visible filter. Review them before sharing. File contents stay out of both reports.
 
 ### Export Audit Report
 

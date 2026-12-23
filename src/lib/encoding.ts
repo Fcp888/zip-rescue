@@ -30,10 +30,13 @@ for (const key of Object.keys(labels) as Encoding[]) {
 }
 export const available = Array.from(decoders.keys())
 
+export function nameEncoding(e: Entry, encoding: Encoding, override?: Encoding): Encoding | '0x7075' {
+  return override ?? (e.efs ? 'utf-8' : e.unicode ? '0x7075' : encoding)
+}
+
 export function decode(e: Entry, encoding: Encoding, override?: Encoding) {
-  if (!override && !e.efs && e.unicode) return e.unicode
-  const key = override ?? (e.efs ? 'utf-8' : encoding)
-  return decoders.get(key)!(e.raw)
+  const key = nameEncoding(e, encoding, override)
+  return key === '0x7075' ? e.unicode! : decoders.get(key)!(e.raw)
 }
 
 // Relative ranking only. Several legacy codecs can decode the same bytes cleanly.
