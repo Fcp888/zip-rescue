@@ -96,7 +96,9 @@ export function Welcome({ t, pick, demo }: Props) {
       <section
         className={"drop " + (drag ? "drag" : "")}
         onDragOver={() => setDrag(true)}
-        onDragLeave={() => setDrag(false)}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) setDrag(false);
+        }}
         onDrop={() => setDrag(false)}
         onClick={pick}
       >

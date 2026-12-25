@@ -20,10 +20,12 @@ export function App() {
   const t: Translate = (zh, english) => (en ? english : zh);
   const file = useRef<HTMLInputElement>(null);
   const help = useRef<HTMLDialogElement>(null);
+  const helpBackdropDown = useRef(false);
   const serial = useRef(0);
   const [archive, setArchive] = useState<LoadedArchive | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
+  const [dropWarning, setDropWarning] = useState<[string, string]>();
   const [resetDone, setResetDone] = useState(false);
 
   useEffect(() => {
@@ -36,6 +38,7 @@ export function App() {
   async function open(input?: File) {
     const id = ++serial.current;
     setError(undefined);
+    setDropWarning(undefined);
     setResetDone(false);
     setBusy(true);
     try {
@@ -60,6 +63,7 @@ export function App() {
     serial.current++;
     setArchive(null);
     setError(undefined);
+    setDropWarning(undefined);
     setBusy(false);
     setResetDone(true);
   }
@@ -72,9 +76,33 @@ export function App() {
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
-        if (archive) return;
-        if (e.dataTransfer.files.length === 1) open(e.dataTransfer.files[0]);
-        else setError(new Error("multiple"));
+        const files = e.dataTransfer.files;
+        if (!files.length) {
+          setError(undefined);
+          setDropWarning([
+            "未检测到文件，请拖入单个 .zip 文件。",
+            "No file detected. Drop a single .zip file.",
+          ]);
+          return;
+        }
+        if (archive) {
+          setError(undefined);
+          setDropWarning([
+            "当前已打开压缩包，请先点击「重新选择」或「换一个包」返回首页后再拖入新 ZIP。",
+            "An archive is already open. Click Start over or Reset before dropping another ZIP.",
+          ]);
+          return;
+        }
+        if (files.length > 1) {
+          setError(undefined);
+          setDropWarning([
+            `一次仅支持拖入 1 个 .zip 文件（当前检测到 ${files.length} 个）。`,
+            `Drop only one .zip file at a time (${files.length} detected).`,
+          ]);
+          return;
+        }
+        setDropWarning(undefined);
+        open(files[0]);
       }}
     >
       <input
@@ -138,13 +166,16 @@ export function App() {
             </button>
           </div>
         )}
-        {!!error && (
+        {(!!error || !!dropWarning) && (
           <div className="alert" role="alert">
-            <span>{errorMessage(error, t)}</span>
+            <span>{dropWarning ? t(...dropWarning) : errorMessage(error, t)}</span>
             <button
               className="plain"
               aria-label={t("关闭", "Close")}
-              onClick={() => setError(undefined)}
+              onClick={() => {
+                setError(undefined);
+                setDropWarning(undefined);
+              }}
             >
               <X />
             </button>
@@ -166,8 +197,23 @@ export function App() {
         </span>
         <span>ZIP Rescue · v1.2.0 · MIT</span>
       </footer>
-      <dialog ref={help}>
-        <h2>
+      <dialog
+        ref={help}
+        aria-labelledby="guide-title"
+        onClose={() => {
+          helpBackdropDown.current = false;
+        }}
+        onPointerDown={(e) => {
+          helpBackdropDown.current = e.target === e.currentTarget;
+        }}
+        onClick={(e) => {
+          if (helpBackdropDown.current && e.target === e.currentTarget) {
+            help.current?.close();
+          }
+          helpBackdropDown.current = false;
+        }}
+      >
+        <h2 id="guide-title">
           {t("使用指南", "Quick guide")}
           <button
             className="plain"

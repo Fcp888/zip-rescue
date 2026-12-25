@@ -174,3 +174,45 @@ it('rejects a forged path, missing flag or entry count mismatch', () => {
   }
   expect(() => verifyZip(archives(), rows)).toThrow('verify')
 })
+it('blocks entries exceeding UTF-8 byte length, total name budget or depth after audit transforms', () => {
+  const base = inspectZip(archives('a'))[0]
+  const gbkRaw = new Uint8Array(2800)
+  for (let i = 0; i < gbkRaw.length; i += 2) {
+    gbkRaw[i] = 0xd6
+    gbkRaw[i + 1] = 0xd0
+  }
+  const expanded = audit([{ ...base, id: 0, raw: gbkRaw }], defaults('gbk'))
+  expect(expanded[0].issues).not.toContain('lossy')
+  expect(expanded[0].blocked).toBe(true)
+  expect(() => repack(expanded)).toThrow('unsafe')
+
+  const dirEntry = {
+    ...base,
+    id: 0,
+    directory: true,
+    size: 0,
+    compressedSize: 0,
+    efs: true,
+    raw: new Uint8Array(4096).fill(97),
+  }
+  const overSingle = audit([dirEntry], defaults('utf-8'))
+  expect(overSingle[0].output?.length).toBe(4097)
+  expect(overSingle[0].blocked).toBe(true)
+  expect(() => repack(overSingle)).toThrow('unsafe')
+
+  const overDepth = audit(
+    [{ ...base, id: 0, efs: true, raw: new TextEncoder().encode('a/'.repeat(65) + 'x') }],
+    defaults('utf-8'),
+  )
+  expect(overDepth[0].blocked).toBe(true)
+
+  const many = Array.from({ length: 520 }, (_, i) => ({
+    ...base,
+    id: i,
+    efs: true,
+    raw: new TextEncoder().encode(String(i).padStart(4, '0') + 'a'.repeat(4050)),
+  }))
+  const overTotal = audit(many, defaults('utf-8'))
+  expect(overTotal[0].blocked).toBe(false)
+  expect(overTotal.at(-1)?.blocked).toBe(true)
+})

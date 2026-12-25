@@ -18,7 +18,7 @@
   --surface-soft: #f6f8fc;
   --ink: #142139;
   --ink-strong: #121f35;
-  --muted: #607189;
+  --muted: #586880;
   --blue: #245fec;
   --blue-hover: #154ed2;
   --blue-ink: #194dc4;
@@ -173,4 +173,14 @@ li {
   border-radius: 6px;
   font-size: 12px;
   font-weight: 550;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

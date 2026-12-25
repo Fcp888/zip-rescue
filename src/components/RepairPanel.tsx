@@ -1,10 +1,11 @@
+import { useMemo } from "react";
 import {
   Download,
   RotateCcw,
   SlidersHorizontal,
   WandSparkles,
 } from "lucide-react";
-import { pathIssues, type Options, type Row } from "../lib/zipAudit";
+import { audit, type Options, type Row } from "../lib/zipAudit";
 import { errorMessage, reportPrivacy, type Translate } from "../messages";
 
 export type ExportStatus =
@@ -39,16 +40,41 @@ export function RepairPanel({
   const warnings = new Set(rows.flatMap((r) => r.issues));
   const hasEncrypted = rows.some((r) => r.entry.encrypted);
   const hasOtherLocked = rows.some((r) => r.locked && !r.entry.encrypted);
-  const pathBlockedCount = !opts.sanitize
-    ? blockedRows.filter(
-        (r) => r.output !== null && pathIssues(r.output).length > 0,
-      ).length
-    : 0;
-  const conflictBlockedCount = !opts.resolve
-    ? blockedRows.filter(
-        (r) => r.issues.includes("duplicate") || r.issues.includes("collision"),
-      ).length
-    : 0;
+  const { pathFixableCount, conflictFixableCount, autoFixableCount } =
+    useMemo(() => {
+      const blockedIds = new Set(
+        rows.filter((r) => r.output !== null && r.blocked).map((r) => r.entry.id),
+      );
+      if (!blockedIds.size || (opts.sanitize && opts.resolve)) {
+        return {
+          pathFixableCount: 0,
+          conflictFixableCount: 0,
+          autoFixableCount: 0,
+        };
+      }
+      const entries = rows.map((r) => r.entry);
+      const pathFixable = new Set<number>();
+      if (!opts.sanitize) {
+        for (const r of audit(entries, { ...opts, sanitize: true })) {
+          if (blockedIds.has(r.entry.id) && r.output !== null && !r.blocked) {
+            pathFixable.add(r.entry.id);
+          }
+        }
+      }
+      const conflictFixable = new Set<number>();
+      if (!opts.resolve) {
+        for (const r of audit(entries, { ...opts, resolve: true })) {
+          if (blockedIds.has(r.entry.id) && r.output !== null && !r.blocked) {
+            conflictFixable.add(r.entry.id);
+          }
+        }
+      }
+      return {
+        pathFixableCount: pathFixable.size,
+        conflictFixableCount: conflictFixable.size,
+        autoFixableCount: new Set([...pathFixable, ...conflictFixable]).size,
+      };
+    }, [rows, opts]);
 
   return (
     <section className="panel plan">
@@ -99,21 +125,21 @@ export function RepairPanel({
           )}
         </p>
       )}
-      {(pathBlockedCount > 0 || conflictBlockedCount > 0) && (
+      {(pathFixableCount > 0 || conflictFixableCount > 0) && (
         <div className="quick-fix">
           <span>
             {t(
-              `有 ${pathBlockedCount + conflictBlockedCount} 项可用自动规则直接修复：`,
-              `${pathBlockedCount + conflictBlockedCount} blocked items can be fixed automatically:`,
+              `有 ${autoFixableCount} 项可用自动规则直接修复：`,
+              `${autoFixableCount} blocked items can be fixed automatically:`,
             )}
           </span>
-          {pathBlockedCount > 0 && (
+          {pathFixableCount > 0 && (
             <button onClick={() => onUpdate({ sanitize: true })}>
               <WandSparkles />
               {t("一键修复危险路径", "Sanitize unsafe paths")}
             </button>
           )}
-          {conflictBlockedCount > 0 && (
+          {conflictFixableCount > 0 && (
             <button onClick={() => onUpdate({ resolve: true })}>
               <WandSparkles />
               {t("一键重名加序号", "Number conflicts")}

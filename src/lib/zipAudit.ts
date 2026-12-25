@@ -1,5 +1,9 @@
+import { MAX_NAMES, MAX_PATH, utf8 } from './binary'
 import { decode, type Encoding } from './encoding'
 import type { Entry } from './zipInspector'
+
+const MAX_DEPTH = 64
+const MAX_SEPARATORS = 100000
 
 export type Issue =
   | 'junk'
@@ -222,5 +226,17 @@ export function audit(entries: Entry[], o: Options): Row[] {
   })
   markConflicts(rows)
   assign(rows, o.resolve)
+  let budget = MAX_NAMES
+  let remainingSeparators = MAX_SEPARATORS
+  for (const row of rows) {
+    if (row.output === null) continue
+    const encoded = utf8.encode(row.output)
+    let depth = 0
+    for (const b of encoded) if (b === 47 || b === 92) depth++
+    budget -= encoded.length
+    remainingSeparators -= depth
+    if (encoded.length > MAX_PATH || depth > MAX_DEPTH || budget < 0 || remainingSeparators < 0)
+      row.blocked = true
+  }
   return rows
 }
